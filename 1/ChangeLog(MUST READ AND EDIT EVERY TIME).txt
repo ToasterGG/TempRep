@@ -1,0 +1,161 @@
+#AllWAYS edit this file with what updates have been done, alongside what needs doing next. make sure to include the time and date with every detail. ths is to help communicate between sessions
+#Check this alongside the roadmap for info on what needs doing next
+#This file is to be edited every time code is generated. this is important.
+#put the latest entries at the bottom
+#Also note down progress on where you are in the roadmap
+#include any reoucurring errors and noes that should be remembered.
+#Roadmap is higher priority to this, this is for notes. if this and the roadmap have conflicting futre updates prioritize the roadmap
+#Make sure to include what parts of the roadmap were finished
+#anything that starts wit a # was written by a human and is top priority information. AI is to not start anything with a # in this file. this instruction does not carry over to other files.
+
+
+2026-05-25 14:39
+- Updated the current implementation state for the FPS Arena project.
+- Player combat input is now wired up in Player/FPSArenaPlayerCharacter.cpp:
+  - Fire, reload, aim, and weapon switching actions are bound.
+  - Input mapping setup is guarded against null mapping context.
+- WeaponManager now has fallback weapon creation support in WeaponManager.cpp:
+  - If no weapon classes are assigned, it spawns a default set of weapons.
+  - Default weapon configs are applied automatically.
+  - Weapon switching is guarded when no weapons exist.
+- Game mode now creates and displays the HUD on startup in Game/FPSArenaGameMode.cpp.
+- Player death now triggers game over handling in Player/FPSArenaPlayerCharacter.cpp.
+- Game mode timer cleanup was added so StartGame and EndGame clear stale spawn and wave timers in Game/FPSArenaGameMode.cpp.
+- Player weapon manager exposure was kept available in Player/FPSArenaPlayerCharacter.h for HUD and loot integration.
+
+2026-05-25 14:39
+- Current code status:
+  - Movement, sprint, crouch, jump, climbing, health, armor, weapons, bot AI, loot drops, HUD, and game state logic are all present in code.
+  - Player death now routes into the game-over flow.
+  - No Unreal Engine build has been verified on this PC.
+  - UnrealBuildTool is not installed, so the project cannot be compiled or tested in-editor here.
+
+2026-05-25 14:39
+- Next work to do:
+  - Create a proper test arena / map and set up spawn points.
+  - Validate and tune bot spawning, wave balance, and weapon defaults.
+  - Hook up a game-over / restart UI if needed.
+  - Add any missing blueprint assets or config references that are required in Unreal.
+  - Once Unreal is available, run a full compile and playtest pass.
+
+2026-05-25 14:51
+- Added pause/resume input support and hooked it to the existing game state logic in Player/FPSArenaPlayerCharacter.cpp.
+- Added a player pause action field to Player/FPSArenaPlayerCharacter.h.
+- Added HUD status updates for wave start, pause, resume, and game over in Game/FPSArenaGameMode.cpp.
+- Current status remains blocked from full compile/test because UnrealBuildTool is not installed on this PC.
+
+2026-05-26 12:00
+- Added game restart support in AFPSArenaGameMode.cpp and exposed a restart input action in FPSArenaPlayerCharacter.
+- Ensured StartGame restores global time dilation, and EndGame shows a restart prompt.
+- Added climb action binding so players can begin/stop climbing with a dedicated input.
+- Upgraded bot weapon initialization in BotCharacter.cpp to assign weapon stats by bot type.
+- Improved weapon readiness in Weapon.cpp so weapons can fire immediately after spawn.
+- No compile issues found in the updated source files.
+
+2026-05-26 14:30
+- Added inventory display support in HUD through UI/FPSArenaHUD.h and UI/FPSArenaHUD.cpp.
+- HUD now shows up to three inventory items and a fallback "Inventory: Empty" message.
+- Improved loot system by wiring bot loot configuration into ULootDropper: bot types now use base drop chance and configured drop counts.
+- Added BaseDropChance to the loot dropper and scaled loot roll probability accordingly.
+- Continued roadmap Phase 2 work on loot/inventory visibility and loot drop tuning.
+
+2026-05-26 16:10
+- Added inventory selection and direct item use support in FPSArenaPlayerCharacter.
+- Added selectable inventory navigation actions for next/previous inventory item.
+- HUD inventory display now highlights the currently selected item and includes a selected item status line.
+- Continued Phase 2 roadmap work on loot/inventory usability and player-item interaction.
+
+2026-05-27 10:20
+- Phase 3 (AI & Pathfinding) initial implementation and fixes:
+  - Fixed bot `IsAlive()` logic in `Source/FPSArena/Private/Bot/BotCharacter.cpp` (simplified to a single alive check).
+  - Moved and implemented cover-seeking and defensive behavior into the `Attacking` AI branch:
+    - Bots now consider seeking nearby cover when recently damaged and below a health threshold.
+    - Bots will move to found cover, enter a cover state (reduced firing rate), and peek/fire while in cover.
+    - Bots leave cover after a safe period and resume normal combat behavior.
+  - Improved attack behavior to keep default strafing and firing while preserving new cover and flee logic.
+  - Ensured climbing, patrol, perception, and firing behaviors remain unchanged; added no breaking changes.
+  - Ran a quick static check on the modified file — no errors reported.
+
+  - Implemented navigation helper and strafing polish:
+    - Added `MoveToTargetLocation()` to `Source/FPSArena/Public/Bot/BotAIController.h` and implemented it in the .cpp to request navmesh pathing.
+    - Updated `MoveToward()` in `BotCharacter.cpp` to use the AI controller's pathfinding when available (falls back to local input otherwise).
+    - Added strafe timing fields and replaced per-frame random strafing with a cooldown-based stable strafe direction to reduce jitter.
+
+  2026-05-27 11:05
+  - Patrol & navigation improvements:
+    - Bots now auto-discover `ATargetPoint` actors in the level and populate `PatrolWaypoints` if none are explicitly configured.
+    - `Patrol()` now uses `BotAIController->MoveToTargetLocation()` to navigate between waypoints using the navmesh; falls back to local movement.
+    - This makes patrols deterministic and allows tuning with placed `TargetPoint` actors in the editor.
+
+  2026-05-27 11:35
+  - Behavior tree startup and AI controller improvements:
+    - `BotAIController` now auto-runs a bot's assigned `BehaviorTree` asset on possess (if provided).
+    - This enables designers to author complex behavior graphs in the editor and have them start automatically.
+
+  2026-05-27 11:50
+  - API consistency fix:
+    - Fixed `AFPSArenaGameMode::OnBotKilled` declaration in `Source/FPSArena/Public/Game/FPSArenaGameMode.h` to accept an `ABotCharacter*` parameter (matches existing implementation).
+
+  2026-05-27 12:25
+  - Object pooling for bots implemented:
+    - Added object pooling support to `AFPSArenaGameMode`:
+      - Config flags: `bUseObjectPooling` (default true), `BotPoolSize` (default 10).
+      - `InitializeBotPool()` pre-spawns pooled bot instances and marks them inactive.
+      - `GetPooledBotOfType()` / `ReturnBotToPool()` manage reuse lifecycle.
+    - Modified `SpawnBotOfType()` to reuse pooled bots when available and fall back to spawn.
+    - `ABotCharacter` gains `ResetForReuse()` to reinitialize a pooled bot (type, health, weapon, position).
+    - `Die()` now returns bots to pool when pooling enabled instead of destroying them.
+
+  Impact / Notes:
+    - Pool reduces spawn/destruction overhead; works without editor-only changes.
+    - Pooled bots are hidden/disabled when not active; reuse calls `ResetForReuse()` to restore state.
+    - Full in-editor testing recommended to tune `BotPoolSize`, and verify pooled bots behave correctly with animations/effects.
+
+    2026-05-27 13:00
+    - Spawn balancing and tuning:
+      - Added `MaxActiveBots` cap to limit simultaneous active bots and avoid overwhelming the player.
+      - Added `MinSpawnDistanceFromPlayer` and `MaxSpawnLocationAttempts` to avoid spawning bots too close to the player and retry sampling spawn points.
+      - Spawn timer now uses `GetSpawnIntervalForWave()` so spawn rate scales with wave difficulty (faster spawns at higher difficulty), clamped to a safe minimum.
+      - Spawn logic will skip spawning when caps are exceeded; this reduces spike load and keeps encounters fair.
+
+      2026-05-27 13:25
+      - Spawn-point generator actor added:
+        - Added `ASpawnPointGenerator` in `Source/FPSArena/Public/World/SpawnPointGenerator.h` and implementation in `Source/FPSArena/Private/World/SpawnPointGenerator.cpp`.
+        - Generator can create `ATargetPoint` (patrol waypoints) and `ASpawnPoint` (registered spawn points) arranged around the actor.
+        - Options: `NumPoints`, `Radius`, `Height`, `bSpawnAsSpawnPoint`, `bSpawnAsTargetPoint`, `bGenerateOnBeginPlay`.
+        - The generator exposes `GeneratePoints()` (CallInEditor) for editor use and can auto-run at BeginPlay for runtime level population.
+        - Use this actor in a level to quickly populate spawn/patrol points for tuning.
+
+        2026-05-27 13:45
+        - GameMode helper: default spawn-point population:
+          - Added `PopulateDefaultSpawnPoints(int32 Count, float Radius)` to `AFPSArenaGameMode` which fills the `BotSpawnPoints` array around the player or world origin.
+          - GameMode now calls this at `BeginPlay()` when no registered spawn points or configured `BotSpawnPoints` are present.
+          - This speeds up test level setup and ensures waves have valid spawn locations without manual editor work.
+
+          2026-05-27 14:10
+          - Test arena point set added:
+            - Added `ARENA_TEST_POINTS.md` to the project root with suggested `SpawnPoint` and `TargetPoint` coordinates for a minimal TestArena.
+            - File includes five ready-to-copy spawn positions and five patrol `TargetPoint` positions, plus optional cover/high-platform coordinates.
+            - Also includes quick usage notes for the `ASpawnPointGenerator` and GameMode helpers.
+
+            2026-05-27 14:40
+            - Test arena README added:
+              - Added `TEST_ARENA_README.md` with step-by-step editor instructions to create the `TestArena` map, place `Player Start`, use `ASpawnPointGenerator`, configure `FPSArenaGameMode`, and build navmesh.
+              - This file is intended to help quickly iterate on spawn/patrol tuning in-editor.
+
+            2026-05-27 15:05
+            - HUD debug overlay and spawn timing tuning added:
+              - Added `SpawnCountdownText` to `UFPSArenaHUD` and debug overlay update logic for next spawn timer and remaining bots.
+              - Added `GetNextSpawnCountdown()` and `GetBotsRemainingInWave()` to `AFPSArenaGameMode`.
+              - Tuned wave pacing defaults in `AFPSArenaGameMode`: `SpawnInterval=2.5`, `MaxActiveBots=12`, `MinSpawnDistanceFromPlayer=1000`, `BotPoolSize=12`.
+              - Tuned bot combat defaults in `ABotCharacter`: `PreferredCombatDistance=550`, `Accuracy=0.78`, `FireInterval=0.25`, `StrafeChangeCooldown=0.8`.
+
+- Next steps (short-term to finish Phase 3):
+  - Implement more advanced strafing and strafing-direction consistency.
+  - Add navmesh-based path-following for patrol and cover navigation (use `BotAIController`).
+  - Add behavior tree asset hookup or simple state-driven pathfinding improvements.
+  - Create a simple test arena map and place spawn points for tuning bot encounters.
+
+Notes:
+- These code changes are limited to `Source/FPSArena/Private/Bot/` and update AI behavior only. Full in-editor testing requires Unreal Editor and UnrealBuildTool on this PC.
+

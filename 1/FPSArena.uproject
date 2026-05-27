@@ -1,0 +1,19 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.3",
+	"Category": "Shooter",
+	"Description": "A fully 3D FPS arena shooter with diverse bot types and dynamic climbing mechanics",
+	"Modules": [
+		{
+			"Name": "FPSArena",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "EnhancedInput",
+			"Enabled": true
+		}
+	]
+}
